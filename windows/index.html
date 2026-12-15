@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamic Notch Windows — Dynamic Island & Live Activities Widget</title>
+  <meta name="description" content="Cross-platform Dynamic Island and Notch widget for Windows 10/11 and macOS with iOS-grade spring physics, media player, lyrics, system telemetry, and HUD alerts." />
+  
+  <!-- Modern Typography (Inter & Outfit) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="src/styles/design-system.css" />
+  <link rel="stylesheet" href="src/styles/notch-geometry.css" />
+  <link rel="stylesheet" href="src/styles/themes.css" />
+  <link rel="stylesheet" href="src/styles/animations.css" />
+</head>
+<body class="theme-oled-dark wallpaper-win11 mode-floating">
+
+  <!-- Desktop Wallpaper / Environment Layer -->
+  <div id="desktop-viewport" class="desktop-viewport">
+    
+    <!-- Top System Screen Bezel (Used in Notch Mode) -->
+    <div class="screen-bezel" id="screen-bezel"></div>
+
+    <!-- Interactive Ambient Glow Backdrop (Reacts to Album Art / Alert State) -->
+    <div id="dynamic-ambient-glow" class="dynamic-ambient-glow"></div>
+
+    <!-- MAIN NOTCH / DYNAMIC ISLAND CONTAINER -->
+    <div class="notch-wrapper" id="notch-wrapper">
+      <div 
+        id="dynamic-island" 
+        class="dynamic-island state-idle" 
+        role="region" 
+        aria-label="Dynamic Island Surface"
+        tabindex="0"
+      >
+        <!-- Top Magnetic Corner Wings for Top-Docked Notch Mode -->
+        <div class="notch-wing notch-wing-left" id="wing-left"></div>
+        <div class="notch-wing notch-wing-right" id="wing-right"></div>
+
+        <!-- Glass Background & Border Surface -->
+        <div class="island-surface-backdrop"></div>
+        <div class="island-rim-light"></div>
+
+        <!-- NOTCH HARDWARE CUTOUT / CAMERA DOT (Stealth Lens Indicator) -->
+        <div class="notch-camera-dot" id="notch-camera-dot" title="Privacy Indicator">
+          <div class="camera-lens"></div>
+          <div class="camera-sensor-led" id="sensor-led"></div>
+        </div>
+
+        <!-- 1. COMPACT / IDLE SURFACE (Pill Mode) -->
+        <div class="island-content content-compact" id="content-compact">
+          <!-- Left Compact Slot -->
+          <div class="compact-slot compact-left" id="compact-left">
+            <div class="compact-media-icon" id="compact-media-icon">
+              <canvas id="compact-audio-canvas" class="compact-audio-canvas" width="28" height="16"></canvas>
+            </div>
+            <div class="compact-timer-badge hidden" id="compact-timer-badge">
+              <i data-lucide="timer" class="icon-sm"></i>
+              <span id="compact-timer-text">04:59</span>
+            </div>
+            <div class="compact-file-badge hidden" id="compact-file-badge">
+              <i data-lucide="arrow-down-circle" class="icon-sm text-accent"></i>
+              <span id="compact-file-text">78%</span>
+            </div>
+          </div>
+
+          <!-- Center Spacer for Camera Hardware -->
+          <div class="compact-center-spacer"></div>
+
+          <!-- Right Compact Slot -->
+          <div class="compact-slot compact-right" id="compact-right">
+            <div class="compact-system-status" id="compact-system-status">
+              <span class="compact-clock" id="compact-clock">12:00</span>
+              <div class="compact-battery-pill" id="compact-battery-pill" title="Battery: 88%">
+                <div class="battery-level-bar" id="compact-battery-bar" style="width: 88%"></div>
+                <i data-lucide="zap" class="battery-bolt-icon hidden" id="compact-bolt-icon"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. EXPANDED MEDIA ACTIVITY (Now Playing & Live Lyrics) -->
+        <div class="island-content content-expanded content-media hidden" id="content-media">
+          <div class="media-header">
+            <div class="media-cover-container">
+              <img id="media-album-art" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=300&auto=format&fit=crop&q=80" alt="Album Art" class="media-album-art" />
+              <div class="media-vinyl-ring"></div>
+            </div>
+
+            <div class="media-meta">
+              <div class="media-badge-row">
+                <span class="source-badge" id="media-source-badge">
+                  <i data-lucide="music" class="icon-xs"></i> Spotify
+                </span>
+                <span class="quality-badge">Lossless 24-bit</span>
+                <button class="lyrics-toggle-btn" id="lyrics-toggle-btn" title="Toggle Live Synchronized Lyrics">
+                  <i data-lucide="quote" class="icon-xs"></i> Lyrics
+                </button>
+              </div>
+              <h3 class="track-title" id="track-title">Blinding Lights</h3>
+              <p class="track-artist" id="track-artist">The Weeknd — After Hours</p>
+            </div>
+
+            <!-- Live Equalizer Frequency Waveform Canvas -->
+            <div class="media-visualizer-container">
+              <canvas id="media-visualizer-canvas" class="media-visualizer-canvas" width="80" height="32"></canvas>
+            </div>
+          </div>
+
+          <!-- Seekbar Timeline -->
+          <div class="media-timeline-section">
+            <span class="time-label current-time" id="time-current">0:45</span>
+            <div class="timeline-bar-wrapper" id="timeline-bar-wrapper">
+              <div class="timeline-track">
+                <div class="timeline-buffered" id="timeline-buffered"></div>
+                <div class="timeline-progress" id="timeline-progress" style="width: 30%"></div>
+                <div class="timeline-thumb" id="timeline-thumb"></div>
+              </div>
+            </div>
+            <span class="time-label total-time" id="time-total">3:20</span>
+          </div>
+
+          <!-- Controls Bar -->
+          <div class="media-controls-row">
+            <button class="btn-ctrl-subtle" id="btn-shuffle" title="Shuffle">
+              <i data-lucide="shuffle" class="icon-sm"></i>
+            </button>
+            <button class="btn-ctrl-subtle" id="btn-prev" title="Previous Track">
+              <i data-lucide="skip-back" class="icon-md"></i>
+            </button>
+            <button class="btn-ctrl-primary" id="btn-play-pause" title="Play / Pause">
+              <i data-lucide="play" class="icon-lg" id="play-icon"></i>
+            </button>
+            <button class="btn-ctrl-subtle" id="btn-next" title="Next Track">
+              <i data-lucide="skip-forward" class="icon-md"></i>
+            </button>
+            <button class="btn-ctrl-subtle" id="btn-repeat" title="Repeat">
+              <i data-lucide="repeat" class="icon-sm"></i>
+            </button>
+            
+            <div class="volume-slider-group">
+              <i data-lucide="volume-2" class="icon-xs text-muted"></i>
+              <input type="range" id="media-volume-slider" min="0" max="1" step="0.01" value="0.75" class="volume-slider" />
+            </div>
+          </div>
+
+          <!-- Live Synchronized Lyrics Drawer -->
+          <div class="lyrics-drawer hidden" id="lyrics-drawer">
+            <div class="lyrics-header">
+              <span>Synchronized Lyrics</span>
+              <span class="lyrics-provider">Powered by LRCLIB</span>
+            </div>
+            <div class="lyrics-scroll-container" id="lyrics-scroll-container">
+              <!-- Lyrics Lines injected dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. EXPANDED TIMER & STOPWATCH ACTIVITY -->
+        <div class="island-content content-expanded content-timer hidden" id="content-timer">
+          <div class="timer-layout">
+            <div class="timer-ring-container">
+              <svg class="timer-ring-svg" viewBox="0 0 120 120">
+                <circle class="timer-ring-bg" cx="60" cy="60" r="52"></circle>
+                <circle class="timer-ring-progress" id="timer-ring-progress" cx="60" cy="60" r="52"></circle>
+              </svg>
+              <div class="timer-display-center">
+                <span class="timer-digits" id="timer-digits">05:00</span>
+                <span class="timer-sub-digits" id="timer-sub-digits">.00</span>
+              </div>
+            </div>
+
+            <div class="timer-info-col">
+              <div class="timer-header-badge">
+                <span class="badge-tag">Timer Active</span>
+                <span class="timer-label-name" id="timer-name">Focus Sprint</span>
+              </div>
+
+              <div class="timer-preset-chips">
+                <button class="chip-preset" data-seconds="60">+1m</button>
+                <button class="chip-preset" data-seconds="300">+5m</button>
+                <button class="chip-preset" data-seconds="900">+15m</button>
+                <button class="chip-preset" data-seconds="1500">Pomodoro 25m</button>
+              </div>
+
+              <div class="timer-actions-row">
+                <button class="btn-action-pill btn-primary" id="btn-timer-start">
+                  <i data-lucide="play" class="icon-sm"></i> <span>Start</span>
+                </button>
+                <button class="btn-action-pill btn-secondary" id="btn-timer-pause">
+                  <i data-lucide="pause" class="icon-sm"></i> <span>Pause</span>
+                </button>
+                <button class="btn-action-pill btn-danger" id="btn-timer-reset">
+                  <i data-lucide="rotate-ccw" class="icon-sm"></i> <span>Reset</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. EXPANDED SYSTEM TELEMETRY MONITOR -->
+        <div class="island-content content-expanded content-telemetry hidden" id="content-telemetry">
+          <div class="telemetry-grid">
+            <!-- CPU Card -->
+            <div class="telemetry-card">
+              <div class="card-title-row">
+                <i data-lucide="cpu" class="icon-sm text-cyan"></i>
+                <span>CPU Load</span>
+                <span class="telemetry-val text-cyan" id="val-cpu">24%</span>
+              </div>
+              <div class="meter-bar-track">
+                <div class="meter-bar-fill fill-cyan" id="bar-cpu" style="width: 24%"></div>
+              </div>
+              <span class="telemetry-sub" id="sub-cpu">Intel Core i9 / 16 Cores • 4.8 GHz</span>
+            </div>
+
+            <!-- RAM Card -->
+            <div class="telemetry-card">
+              <div class="card-title-row">
+                <i data-lucide="database" class="icon-sm text-purple"></i>
+                <span>RAM Usage</span>
+                <span class="telemetry-val text-purple" id="val-ram">42%</span>
+              </div>
+              <div class="meter-bar-track">
+                <div class="meter-bar-fill fill-purple" id="bar-ram" style="width: 42%"></div>
+              </div>
+              <span class="telemetry-sub" id="sub-ram">13.4 GB used of 32 GB</span>
+            </div>
+
+            <!-- Network Card -->
+            <div class="telemetry-card">
+              <div class="card-title-row">
+                <i data-lucide="activity" class="icon-sm text-green"></i>
+                <span>Network</span>
+                <span class="telemetry-val text-green" id="val-net-down">↓ 128 Mb/s</span>
+              </div>
+              <div class="meter-bar-track">
+                <div class="meter-bar-fill fill-green" id="bar-net" style="width: 65%"></div>
+              </div>
+              <span class="telemetry-sub" id="sub-net-up">↑ 42 Mb/s • Wi-Fi 6 (5GHz)</span>
+            </div>
+
+            <!-- Battery & Thermal Card -->
+            <div class="telemetry-card">
+              <div class="card-title-row">
+                <i data-lucide="battery-charging" class="icon-sm text-amber"></i>
+                <span>Power & Heat</span>
+                <span class="telemetry-val text-amber" id="val-temp">44°C</span>
+              </div>
+              <div class="meter-bar-track">
+                <div class="meter-bar-fill fill-amber" id="bar-battery" style="width: 88%"></div>
+              </div>
+              <span class="telemetry-sub" id="sub-power">Charging: 65W Fast Charger (88%)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. EXPANDED AIRDROP & FILE TRANSFER -->
+        <div class="island-content content-expanded content-files hidden" id="content-files">
+          <div class="file-transfer-dropzone" id="file-dropzone">
+            <div class="dropzone-icon-orbit">
+              <i data-lucide="share-2" class="icon-xl text-accent orbit-pulse"></i>
+            </div>
+            <div class="dropzone-text-group">
+              <h4 class="dropzone-title">Quick Share & AirDrop Hub</h4>
+              <p class="dropzone-subtitle">Drag & Drop files here or click to simulate transfer</p>
+            </div>
+            
+            <div class="file-active-progress hidden" id="file-active-progress">
+              <div class="file-info-header">
+                <span class="file-name-text" id="file-name-text">Design_System_v2.fig</span>
+                <span class="file-size-text" id="file-size-text">48.2 MB / 120 MB (42%)</span>
+              </div>
+              <div class="meter-bar-track">
+                <div class="meter-bar-fill fill-accent" id="file-bar-fill" style="width: 42%"></div>
+              </div>
+              <div class="file-meta-row">
+                <span class="transfer-speed" id="transfer-speed">Transferring at 18.5 MB/s</span>
+                <button class="btn-cancel-transfer" id="btn-cancel-transfer">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. EXPANDED FOCUS & AMBIENT SOUNDS ZEN -->
+        <div class="island-content content-expanded content-zen hidden" id="content-zen">
+          <div class="zen-header">
+            <div class="zen-title-group">
+              <i data-lucide="sparkles" class="icon-sm text-cyan"></i>
+              <h4>Focus & Ambient Soundscapes</h4>
+            </div>
+            <span class="zen-status-badge" id="zen-status-badge">Idle</span>
+          </div>
+
+          <div class="zen-soundscapes-row">
+            <!-- Rain Sound -->
+            <div class="zen-sound-card" data-sound="rain">
+              <button class="btn-sound-toggle" id="toggle-sound-rain">
+                <i data-lucide="cloud-rain" class="icon-md"></i>
+                <span>Rainstorm</span>
+              </button>
+              <input type="range" class="zen-vol-slider" id="vol-sound-rain" min="0" max="1" step="0.05" value="0.6" />
+            </div>
+
+            <!-- White/Pink Noise -->
+            <div class="zen-sound-card" data-sound="pinknoise">
+              <button class="btn-sound-toggle" id="toggle-sound-pinknoise">
+                <i data-lucide="waves" class="icon-md"></i>
+                <span>Pink Noise</span>
+              </button>
+              <input type="range" class="zen-vol-slider" id="vol-sound-pinknoise" min="0" max="1" step="0.05" value="0.4" />
+            </div>
+
+            <!-- Lofi Vinyl -->
+            <div class="zen-sound-card" data-sound="vinyl">
+              <button class="btn-sound-toggle" id="toggle-sound-vinyl">
+                <i data-lucide="disc" class="icon-md"></i>
+                <span>Vinyl Crackle</span>
+              </button>
+              <input type="range" class="zen-vol-slider" id="vol-sound-vinyl" min="0" max="1" step="0.05" value="0.5" />
+            </div>
+
+            <!-- Campfire -->
+            <div class="zen-sound-card" data-sound="campfire">
+              <button class="btn-sound-toggle" id="toggle-sound-campfire">
+                <i data-lucide="flame" class="icon-md"></i>
+                <span>Campfire</span>
+              </button>
+              <input type="range" class="zen-vol-slider" id="vol-sound-campfire" min="0" max="1" step="0.05" value="0.5" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. SYSTEM HUD ALERTS (Temporary Popups) -->
+        <div class="island-content content-alert hidden" id="content-alert">
+          
+          <!-- Alert: Volume HUD -->
+          <div class="alert-layout hidden" id="alert-volume">
+            <i data-lucide="volume-2" class="icon-md text-cyan" id="alert-vol-icon"></i>
+            <div class="alert-meter-col">
+              <div class="alert-text-row">
+                <span>Volume</span>
+                <span id="alert-vol-val">75%</span>
+              </div>
+              <div class="meter-bar-track">
+                <div class="meter-bar-fill fill-cyan" id="alert-vol-bar" style="width: 75%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Alert: Brightness HUD -->
+          <div class="alert-layout hidden" id="alert-brightness">
+            <i data-lucide="sun" class="icon-md text-amber"></i>
+            <div class="alert-meter-col">
+              <div class="alert-text-row">
+                <span>Display Brightness</span>
+                <span id="alert-bright-val">80%</span>
+              </div>
+              <div class="meter-bar-track">
+                <div class="meter-bar-fill fill-amber" id="alert-bright-bar" style="width: 80%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Alert: Battery / MagSafe Charging -->
+          <div class="alert-layout alert-hero hidden" id="alert-charging">
+            <div class="alert-icon-orb orb-green">
+              <i data-lucide="zap" class="icon-lg text-green"></i>
+            </div>
+            <div class="alert-info-col">
+              <span class="alert-title">Super Fast Charging</span>
+              <span class="alert-subtitle" id="alert-charge-sub">Connected to 65W Power • 88%</span>
+            </div>
+          </div>
+
+          <!-- Alert: Bluetooth AirPods Connected -->
+          <div class="alert-layout alert-hero hidden" id="alert-airpods">
+            <div class="alert-icon-orb orb-cyan">
+              <i data-lucide="headphones" class="icon-lg text-cyan"></i>
+            </div>
+            <div class="alert-info-col">
+              <span class="alert-title">AirPods Pro Connected</span>
+              <div class="earbuds-battery-row">
+                <span>L: 95%</span>
+                <span class="dot-sep">•</span>
+                <span>R: 92%</span>
+                <span class="dot-sep">•</span>
+                <span>Case: 100%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Alert: Wi-Fi Connected -->
+          <div class="alert-layout hidden" id="alert-wifi">
+            <i data-lucide="wifi" class="icon-md text-cyan"></i>
+            <div class="alert-info-col">
+              <span class="alert-title">Wi-Fi 6 Connected</span>
+              <span class="alert-subtitle">5 GHz Ultra • 866 Mbps</span>
+            </div>
+          </div>
+
+          <!-- Alert: Caps Lock HUD -->
+          <div class="alert-layout hidden" id="alert-caps">
+            <i data-lucide="arrow-big-up" class="icon-md text-amber"></i>
+            <div class="alert-info-col">
+              <span class="alert-title">Caps Lock On</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div> <!-- /dynamic-island -->
+    </div> <!-- /notch-wrapper -->
+
+    <!-- SWIPE & GESTURE HINT OVERLAY -->
+    <div class="gesture-hint-bar" id="gesture-hint-bar">
+      <span>Drag or Click to Expand • Swipe Up to Collapse • Swipe Horizontal to Switch</span>
+    </div>
+
+    <!-- FLOATING INTERACTIVE CONTROLLER & CUSTOMIZATION STUDIO -->
+    <div class="control-panel-drawer" id="control-panel-drawer">
+      <!-- Drawer Handle Toggle -->
+      <button class="drawer-handle-btn" id="drawer-handle-btn" aria-label="Toggle Control Center Studio">
+        <div class="handle-pill"></div>
+        <div class="handle-title-row">
+          <i data-lucide="sliders" class="icon-sm"></i>
+          <span>Dynamic Island Studio & HUD Controller</span>
+          <i data-lucide="chevron-up" class="icon-sm chevron-toggle" id="drawer-chevron"></i>
+        </div>
+      </button>
+
+      <!-- Studio Inner Body -->
+      <div class="drawer-body" id="drawer-body">
+        
+        <!-- Tab Navigation -->
+        <div class="studio-tabs-row">
+          <button class="tab-btn active" data-tab="tab-activities">
+            <i data-lucide="layers" class="icon-xs"></i> Live Activities
+          </button>
+          <button class="tab-btn" data-tab="tab-hud">
+            <i data-lucide="bell-ring" class="icon-xs"></i> Trigger HUDs
+          </button>
+          <button class="tab-btn" data-tab="tab-customizer">
+            <i data-lucide="palette" class="icon-xs"></i> Shape & Themes
+          </button>
+          <button class="tab-btn" data-tab="tab-physics">
+            <i data-lucide="sparkle" class="icon-xs"></i> Physics & Sounds
+          </button>
+          <button class="tab-btn" data-tab="tab-desktop">
+            <i data-lucide="monitor" class="icon-xs"></i> Desktop Sim
+          </button>
+        </div>
+
+        <!-- TAB 1: Live Activities Switcher -->
+        <div class="studio-tab-content active" id="tab-activities">
+          <h4 class="section-title">Switch Active Island Activity</h4>
+          <div class="activity-quick-grid">
+            <button class="activity-card-btn active" data-activity="idle">
+              <div class="act-icon-box"><i data-lucide="minimize-2"></i></div>
+              <div class="act-info">
+                <span class="act-name">Compact Idle</span>
+                <span class="act-desc">Subtle pill with clock & audio wave</span>
+              </div>
+            </button>
+
+            <button class="activity-card-btn" data-activity="media">
+              <div class="act-icon-box text-cyan"><i data-lucide="music"></i></div>
+              <div class="act-info">
+                <span class="act-name">Now Playing & Lyrics</span>
+                <span class="act-desc">Wave visualizer, scrubber, lyrics</span>
+              </div>
+            </button>
+
+            <button class="activity-card-btn" data-activity="timer">
+              <div class="act-icon-box text-amber"><i data-lucide="timer"></i></div>
+              <div class="act-info">
+                <span class="act-name">Timer & Stopwatch</span>
+                <span class="act-desc">Live radial countdown & split laps</span>
+              </div>
+            </button>
+
+            <button class="activity-card-btn" data-activity="telemetry">
+              <div class="act-icon-box text-green"><i data-lucide="activity"></i></div>
+              <div class="act-info">
+                <span class="act-name">System Telemetry</span>
+                <span class="act-desc">CPU, RAM, Network, Power</span>
+              </div>
+            </button>
+
+            <button class="activity-card-btn" data-activity="files">
+              <div class="act-icon-box text-accent"><i data-lucide="share-2"></i></div>
+              <div class="act-info">
+                <span class="act-name">AirDrop & File Drop</span>
+                <span class="act-desc">Drag files with transfer speed</span>
+              </div>
+            </button>
+
+            <button class="activity-card-btn" data-activity="zen">
+              <div class="act-icon-box text-purple"><i data-lucide="cloud-rain"></i></div>
+              <div class="act-info">
+                <span class="act-name">Focus & Ambient Zen</span>
+                <span class="act-desc">Procedural rain, lo-fi, pink noise</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: HUD Alerts Trigger -->
+        <div class="studio-tab-content" id="tab-hud">
+          <h4 class="section-title">Trigger Temporary Windows & iOS HUD Alerts</h4>
+          <p class="section-desc">Click any status alert below to trigger a dynamic spring-physics expansion and auto-dismissal.</p>
+          <div class="hud-trigger-grid">
+            <button class="btn-hud-trigger" data-hud="volume-up">
+              <i data-lucide="volume-2" class="text-cyan"></i> Volume Up (+10%)
+            </button>
+            <button class="btn-hud-trigger" data-hud="volume-down">
+              <i data-lucide="volume-1" class="text-cyan"></i> Volume Down (-10%)
+            </button>
+            <button class="btn-hud-trigger" data-hud="brightness">
+              <i data-lucide="sun" class="text-amber"></i> Display Brightness
+            </button>
+            <button class="btn-hud-trigger" data-hud="charging">
+              <i data-lucide="zap" class="text-green"></i> 65W Fast Charging Chime
+            </button>
+            <button class="btn-hud-trigger" data-hud="airpods">
+              <i data-lucide="headphones" class="text-cyan"></i> AirPods Pro Connect
+            </button>
+            <button class="btn-hud-trigger" data-hud="wifi">
+              <i data-lucide="wifi" class="text-cyan"></i> Wi-Fi 6 Connected
+            </button>
+            <button class="btn-hud-trigger" data-hud="caps">
+              <i data-lucide="arrow-big-up" class="text-amber"></i> Caps Lock Toggled
+            </button>
+            <button class="btn-hud-trigger" data-hud="low-battery">
+              <i data-lucide="battery-warning" class="text-danger"></i> Low Battery 10%
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 3: Shape & Themes Customizer -->
+        <div class="studio-tab-content" id="tab-customizer">
+          <h4 class="section-title">Surface Mode & Geometry</h4>
+          <div class="customizer-row">
+            <div class="customizer-col">
+              <label class="control-label">Surface Placement Mode</label>
+              <div class="toggle-pill-group">
+                <button class="toggle-pill active" id="btn-mode-floating" data-mode="floating">
+                  <i data-lucide="circle-dot"></i> Floating Dynamic Island
+                </button>
+                <button class="toggle-pill" id="btn-mode-notch" data-mode="notch">
+                  <i data-lucide="panel-top"></i> Hardware Top Notch
+                </button>
+              </div>
+            </div>
+
+            <div class="customizer-col">
+              <label class="control-label">Color Themes & Glassmorphism</label>
+              <div class="theme-chips-row">
+                <button class="theme-chip active" data-theme="theme-oled-dark" title="Deep OLED Black">
+                  <span class="chip-color oled"></span> OLED Black
+                </button>
+                <button class="theme-chip" data-theme="theme-win11-mica" title="Windows 11 Mica Glass">
+                  <span class="chip-color win11"></span> Mica Acrylic
+                </button>
+                <button class="theme-chip" data-theme="theme-cyberpunk" title="Cyberpunk Neon">
+                  <span class="chip-color cyberpunk"></span> Cyberpunk Neon
+                </button>
+                <button class="theme-chip" data-theme="theme-frost-titanium" title="Frost Titanium">
+                  <span class="chip-color titanium"></span> Frost Titanium
+                </button>
+                <button class="theme-chip" data-theme="theme-aurora-purple" title="Aurora Purple">
+                  <span class="chip-color aurora"></span> Aurora Purple
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="slider-controls-grid">
+            <div class="slider-item">
+              <div class="slider-header">
+                <span>Compact Width</span>
+                <span id="label-idle-width">210px</span>
+              </div>
+              <input type="range" id="slider-idle-width" min="140" max="320" value="210" class="studio-slider" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-header">
+                <span>Expanded Width</span>
+                <span id="label-expanded-width">460px</span>
+              </div>
+              <input type="range" id="slider-expanded-width" min="360" max="640" value="460" class="studio-slider" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-header">
+                <span>Corner Squircle Radius</span>
+                <span id="label-corner-radius">32px</span>
+              </div>
+              <input type="range" id="slider-corner-radius" min="16" max="44" value="32" class="studio-slider" />
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-header">
+                <span>Top Offset (Floating Mode)</span>
+                <span id="label-top-offset">14px</span>
+              </div>
+              <input type="range" id="slider-top-offset" min="0" max="60" value="14" class="studio-slider" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: Physics & Sound Effects -->
+        <div class="studio-tab-content" id="tab-physics">
+          <h4 class="section-title">Spring Physics & Sound Synthesis</h4>
+          
+          <div class="customizer-row">
+            <div class="customizer-col">
+              <label class="control-label">Physics Spring Elasticity</label>
+              <div class="physics-preset-row">
+                <button class="physics-preset-btn active" data-spring="spring-elastic">
+                  <i data-lucide="zap"></i> Elastic Jelly (Apple iOS)
+                </button>
+                <button class="physics-preset-btn" data-spring="spring-smooth">
+                  <i data-lucide="feather"></i> Smooth Fluid
+                </button>
+                <button class="physics-preset-btn" data-spring="spring-snappy">
+                  <i data-lucide="activity"></i> Snappy Fluent (Windows)
+                </button>
+                <button class="physics-preset-btn" data-spring="spring-bouncy">
+                  <i data-lucide="smile"></i> Super Bouncy
+                </button>
+              </div>
+            </div>
+
+            <div class="customizer-col">
+              <label class="control-label">Haptic Audio & Chimes (Web Audio Synth)</label>
+              <div class="audio-toggles-list">
+                <label class="audio-toggle-item">
+                  <input type="checkbox" id="toggle-sound-fx" checked />
+                  <span>Enable Haptic Sound Effects</span>
+                </label>
+                <label class="audio-toggle-item">
+                  <input type="checkbox" id="toggle-ambient-glow" checked />
+                  <span>Dynamic Reactive Ambient Backlight Glow</span>
+                </label>
+                <label class="audio-toggle-item">
+                  <input type="checkbox" id="toggle-gesture-stretch" checked />
+                  <span>Stretch & Squash Drag Physics</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: Desktop Wallpaper Environment -->
+        <div class="studio-tab-content" id="tab-desktop">
+          <h4 class="section-title">Desktop Environment & Wallpaper Simulator</h4>
+          <p class="section-desc">Test how the Dynamic Notch looks against various desktop backgrounds and themes.</p>
+          <div class="wallpaper-cards-grid">
+            <button class="wallpaper-card active" data-wallpaper="wallpaper-win11">
+              <div class="wall-thumb thumb-win11"></div>
+              <span>Windows 11 Bloom</span>
+            </button>
+
+            <button class="wallpaper-card" data-wallpaper="wallpaper-win11-dark">
+              <div class="wall-thumb thumb-win11-dark"></div>
+              <span>Windows 11 Dark Mica</span>
+            </button>
+
+            <button class="wallpaper-card" data-wallpaper="wallpaper-sonoma">
+              <div class="wall-thumb thumb-sonoma"></div>
+              <span>macOS Sonoma Aurora</span>
+            </button>
+
+            <button class="wallpaper-card" data-wallpaper="wallpaper-cyberpunk">
+              <div class="wall-thumb thumb-cyberpunk"></div>
+              <span>Cyberpunk City</span>
+            </button>
+
+            <button class="wallpaper-card" data-wallpaper="wallpaper-minimal-black">
+              <div class="wall-thumb thumb-minimal-black"></div>
+              <span>OLED Pitch Black</span>
+            </button>
+          </div>
+        </div>
+
+      </div> <!-- /drawer-body -->
+    </div> <!-- /control-panel-drawer -->
+
+  </div> <!-- /desktop-viewport -->
+
+  <!-- Application Logic Modules -->
+  <script type="module" src="src/scripts/sound-effects.js"></script>
+  <script type="module" src="src/scripts/audio-engine.js"></script>
+  <script type="module" src="src/scripts/visualizer.js"></script>
+  <script type="module" src="src/scripts/physics.js"></script>
+  <script type="module" src="src/scripts/hud-alerts.js"></script>
+  <script type="module" src="src/scripts/system-telemetry.js"></script>
+  <script type="module" src="src/scripts/ambient-zen.js"></script>
+  <script type="module" src="src/scripts/customizer.js"></script>
+  <script type="module" src="src/scripts/app.js"></script>
+  
+  <script>
+    // Initialize Lucide Icons immediately after DOM load
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

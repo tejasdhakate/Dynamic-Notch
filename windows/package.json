@@ -1,0 +1,19 @@
+{
+  "name": "dynamic-notch-windows",
+  "version": "1.0.0",
+  "description": "Dynamic Notch & Dynamic Island Desktop Overlay & Widget for Windows & macOS",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "keywords": [
+    "dynamic-island",
+    "dynamic-notch",
+    "windows-widget",
+    "overlay"
+  ],
+  "author": "Antigravity",
+  "license": "MIT"
+}

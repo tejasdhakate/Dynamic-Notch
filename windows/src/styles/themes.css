@@ -1,0 +1,65 @@
+/* ===================================================================
+   COLOR THEMES & MICA ACRYLIC GLASS STYLES
+   =================================================================== */
+
+/* 1. OLED Black (Pure Apple HIG Deep Island) */
+.theme-oled-dark {
+  --island-surface: rgba(10, 10, 12, 0.94);
+  --island-surface-solid: #09090b;
+  --island-border: rgba(255, 255, 255, 0.12);
+  --island-rim: rgba(255, 255, 255, 0.18);
+  --island-glow: rgba(0, 0, 0, 0.7);
+}
+
+/* 2. Windows 11 Mica Glass */
+.theme-win11-mica {
+  --island-surface: rgba(30, 32, 42, 0.82);
+  --island-surface-solid: #1e202a;
+  --island-border: rgba(255, 255, 255, 0.18);
+  --island-rim: rgba(255, 255, 255, 0.28);
+  --island-glow: rgba(0, 120, 212, 0.35);
+  --accent-cyan: #0078d4;
+  --accent-cyan-glow: rgba(0, 120, 212, 0.5);
+}
+
+.theme-win11-mica .dynamic-island {
+  backdrop-filter: blur(50px) saturate(220%);
+  -webkit-backdrop-filter: blur(50px) saturate(220%);
+}
+
+/* 3. Cyberpunk Neon */
+.theme-cyberpunk {
+  --island-surface: rgba(18, 5, 28, 0.9);
+  --island-surface-solid: #12051c;
+  --island-border: rgba(0, 240, 255, 0.35);
+  --island-rim: rgba(255, 0, 85, 0.45);
+  --island-glow: rgba(0, 240, 255, 0.5);
+  --accent-cyan: #00f0ff;
+  --accent-cyan-glow: rgba(0, 240, 255, 0.6);
+  --accent-purple: #ff0055;
+  --accent-purple-glow: rgba(255, 0, 85, 0.6);
+}
+
+.theme-cyberpunk .dynamic-island {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 240, 255, 0.25);
+}
+
+/* 4. Frost Titanium */
+.theme-frost-titanium {
+  --island-surface: rgba(45, 47, 52, 0.88);
+  --island-surface-solid: #2d2f34;
+  --island-border: rgba(255, 255, 255, 0.22);
+  --island-rim: rgba(255, 255, 255, 0.35);
+  --island-glow: rgba(197, 197, 201, 0.3);
+}
+
+/* 5. Aurora Purple */
+.theme-aurora-purple {
+  --island-surface: rgba(26, 12, 38, 0.92);
+  --island-surface-solid: #1a0c26;
+  --island-border: rgba(191, 90, 242, 0.3);
+  --island-rim: rgba(191, 90, 242, 0.45);
+  --island-glow: rgba(191, 90, 242, 0.45);
+  --accent-cyan: #bf5af2;
+  --accent-cyan-glow: rgba(191, 90, 242, 0.5);
+}

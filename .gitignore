@@ -1,0 +1,21 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Node / Electron
+node_modules/
+dist/
+
+# Xcode user state & build products
+*.xcuserstate
+*.xcbkptlist
+*.xccheckout
+*.xcscmblueprint
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+DerivedData/
+build/
+
+# Logs
+*.log
