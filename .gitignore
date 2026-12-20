@@ -19,3 +19,13 @@ build/
 
 # Logs
 *.log
+
+# Environment variables, secrets & signing certificates
+.env
+.env.*
+!.env.example
+secrets/
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
