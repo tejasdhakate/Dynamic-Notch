@@ -1,5 +1,13 @@
 # DynamicNotch
 
+<p align="center">
+  <img src="assets/app-icon.jpg" alt="Dynamic Notch App Icon" width="128" />
+</p>
+
+<p align="center">
+  <img src="assets/screenshot.jpg" alt="Dynamic Notch Desktop Showcase" width="100%" />
+</p>
+
 Combined workspace containing separate **Windows** and **macOS** versions of DynamicNotch:
 
 - **`windows/`** — Windows C# (WinForms/WPF) + HTML/CSS/JS + Electron desktop overlay ([`windows/README.md`](windows/README.md)).
