@@ -13,29 +13,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install dependencies
-        run: |
-          if (Test-Path requirements.txt) { pip install -r requirements.txt }
-          pip install pyinstaller
-
       - name: Build EXE
         shell: pwsh
         run: |
-          $pyFile = Get-ChildItem -Filter *.py -File | Select-Object -First 1
-          if (-not $pyFile) {
-            $pyFile = Get-ChildItem -Recurse -Filter *.py -File | Where-Object { $_.FullName -notmatch '\\\.github\\' } | Select-Object -First 1
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path $csc)) {
+            $csc = "C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"
           }
-          if (-not $pyFile) {
-            Write-Error "Koi bhi .py file repo mein nahi mili!"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & $csc /target:winexe /optimize+ /platform:anycpu /out:dist\DynamicNotch.exe `
+            /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.dll `
+            windows\src\windows\NativeDynamicNotch.cs
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path dist\DynamicNotch.exe)) {
+            Write-Error "Compilation failed!"
             exit 1
           }
-          Write-Host "Building EXE from: $($pyFile.FullName)"
-          pyinstaller --onefile --windowed "$($pyFile.FullName)"
 
       - name: Upload EXE
         uses: actions/upload-artifact@v4
